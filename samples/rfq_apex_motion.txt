@@ -1,0 +1,14 @@
+From: rfq@apex-motion.example
+To: quotes@acme-motion.example
+Subject: RFQ-2026-4608 Gimbal housings and cryogenic impellers
+Date: 2026-03-19
+
+Customer: Apex Motion
+Need by: 2026-04-30
+
+Please quote:
+
+- MFD-5520 Rev B, 7075-T651, qty 40
+- IMP-8840 Rev B, 17-4PH, qty 6
+
+Due date: 2026-04-30

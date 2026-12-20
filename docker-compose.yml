@@ -1,0 +1,47 @@
+services:
+  api:
+    image: python:3.12-slim
+    working_dir: /app/backend
+    volumes:
+      - ./backend:/app/backend
+      - ./samples:/app/samples
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/backend/data/sa101.db}
+      CORS_ORIGINS: http://localhost:5174,http://127.0.0.1:5174,http://localhost:8080
+      JWT_SECRET: ${JWT_SECRET:-sa101-demo-local-only-not-for-production}
+      EN101_BASE_URL: ${EN101_BASE_URL:-}
+      QA101_BASE_URL: ${QA101_BASE_URL:-}
+      QA102_BASE_URL: ${QA102_BASE_URL:-}
+    command: >
+      bash -lc "pip install -r requirements.txt &&
+                python scripts/generate_samples.py &&
+                uvicorn app.main:app --host 0.0.0.0 --port 8010"
+    ports:
+      - "8010:8010"
+
+  web:
+    image: node:22-alpine
+    working_dir: /app/frontend
+    volumes:
+      - ./frontend:/app/frontend
+      - ./samples:/app/samples
+    command: sh -lc "npm install && npm run dev -- --host 0.0.0.0 --port 5174"
+    ports:
+      - "5174:5174"
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: sa101
+      POSTGRES_PASSWORD: sa101
+      POSTGRES_DB: sa101
+    ports:
+      - "5433:5432"
+    volumes:
+      - sa101_pg:/var/lib/postgresql/data
+
+volumes:
+  sa101_pg:

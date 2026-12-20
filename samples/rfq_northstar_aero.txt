@@ -1,0 +1,16 @@
+From: procurement@northstar-aero.example
+To: quotes@acme-motion.example
+Subject: RFQ-2026-4418 Titanium actuator block and Inconel fuel manifold
+Date: 2026-03-18
+
+Customer: Northstar Aero
+Need by: 2026-04-18
+
+Please quote production hardware for the Q2 hydraulic and fuel-system build:
+
+- 402-B Rev B, Ti-6Al-4V, qty 24
+- 718-A Rev C, Inconel 718, qty 10
+
+Due date: 2026-04-18
+
+Notes: First-article certs and material heat lots required. Price firm for 30 days.

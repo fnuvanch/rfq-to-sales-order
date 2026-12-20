@@ -1,0 +1,17 @@
+{
+  "po_number": "PO-NS-88421",
+  "customer": "Northstar Aero",
+  "quote_number": "Q-2026-0001",
+  "lines": [
+    {
+      "part_number": "402-B",
+      "quantity": 24,
+      "unit_price": 923.25
+    },
+    {
+      "part_number": "718-A",
+      "quantity": 10,
+      "unit_price": 1606.09
+    }
+  ]
+}

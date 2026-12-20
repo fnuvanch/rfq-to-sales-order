@@ -1,0 +1,18 @@
+From: buying@helios-marine.example
+To: quotes@acme-motion.example
+Subject: RFQ-2026-4502 Subsea valve bodies and spindle shafts
+Date: Wed, 18 Mar 2026 09:14:00 -0500
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Customer: Helios Marine
+Need by: 2026-04-22
+
+Please quote the following for the Gulf rebuild package:
+
+- VLV-309 Rev A, Duplex 2205, qty 16
+- SFT-2190 Rev D, 4140, qty 30
+
+Due date: 2026-04-22
+
+Include NACE material certs with the quote package.
