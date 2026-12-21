@@ -13,7 +13,7 @@ import RfqPage from "./pages/RfqPage";
 function RequireAuth() {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="px-6 py-10 text-sm text-secondary">Loading sales desk…</div>;
+    return <div className="px-6 py-10 text-sm text-secondary">Loading sales desk</div>;
   }
   if (!user) return <Navigate to="/login" replace />;
   return <Layout />;

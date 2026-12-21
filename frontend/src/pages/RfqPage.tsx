@@ -1,8 +1,22 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
-import { Alert, Badge, Button, Card } from "../components/ui";
-import type { Rfq } from "../types";
+import { Alert, Badge, Button, EmptyState, FileField, PageHeader, Panel, SectionHead } from "../components/ui";
+import type { Rfq, RfqStatus } from "../types";
+import { rfqStatusLabel } from "../types";
+
+function rfqTone(status: RfqStatus): "ok" | "neutral" {
+  switch (status) {
+    case "quoted":
+      return "ok";
+    case "parsed":
+      return "neutral";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
 
 export default function RfqPage() {
   const navigate = useNavigate();
@@ -42,65 +56,75 @@ export default function RfqPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl">RFQ ingestion</h1>
-      <p className="mt-2 text-sm text-secondary">
-        Upload a mock customer email and an optional BOM CSV or Excel. Sample files live in <span className="font-mono">samples/</span>.
-      </p>
-      <Card className="mt-6">
+      <PageHeader
+        title="RFQ ingest"
+        description="Upload a customer email and an optional BOM CSV or Excel. Sample files are in samples/."
+      />
+      <Panel className="mt-6 p-5">
         <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
-          <label className="text-sm">
-            <span className="mb-1 block text-secondary">RFQ email (.txt or .eml)</span>
-            <input type="file" accept=".txt,.eml" onChange={(event) => setEmail(event.target.files?.[0] ?? null)} />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-secondary">BOM CSV or Excel</span>
-            <input type="file" accept=".csv,.xlsx,.xls" onChange={(event) => setBom(event.target.files?.[0] ?? null)} />
-          </label>
+          <FileField label="RFQ email (.txt or .eml)" accept=".txt,.eml" file={email} onFile={setEmail} />
+          <FileField label="BOM CSV or Excel" accept=".csv,.xlsx,.xls" file={bom} onFile={setBom} />
           <div className="md:col-span-2">
             {error ? <Alert>{error}</Alert> : null}
             <Button className="mt-3" disabled={busy} type="submit">
-              {busy ? "Parsing and pricing…" : "Parse RFQ and draft quote"}
+              {busy ? "Parsing and pricing" : "Parse RFQ and draft quote"}
             </Button>
           </div>
         </form>
-      </Card>
-      <div className="mt-6 space-y-4">
-        {rfqs.map((rfq) => (
-          <Card key={rfq.id}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-medium">{rfq.rfq_number}</p>
-                <p className="text-sm text-secondary">
-                  {rfq.customer_name} · due {rfq.due_date || "unspecified"}
-                </p>
+      </Panel>
+      <Panel className="mt-6 overflow-hidden">
+        <SectionHead title="Ingested RFQs" hint={`${rfqs.length} on file`} />
+        {rfqs.length === 0 ? (
+          <EmptyState
+            title="No RFQs yet"
+            body="Upload rfq_northstar_aero.txt and bom_northstar.csv to draft the first quote."
+          />
+        ) : (
+          <div className="divide-y divide-line">
+            {rfqs.map((rfq) => (
+              <div key={rfq.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-medium">{rfq.rfq_number}</p>
+                    <p className="text-sm text-secondary">
+                      {rfq.customer_name} · due {rfq.due_date || "unspecified"}
+                    </p>
+                  </div>
+                  <Badge tone={rfqTone(rfq.status)}>{rfqStatusLabel(rfq.status)}</Badge>
+                </div>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs uppercase tracking-wide text-muted">
+                      <tr>
+                        <th className="py-1 font-medium">Part</th>
+                        <th className="font-medium">Rev</th>
+                        <th className="font-medium">Material</th>
+                        <th className="font-medium">Qty</th>
+                        <th className="font-medium">Due</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rfq.lines.map((line) => (
+                        <tr key={line.id} className="border-t border-line">
+                          <td className="py-2 font-mono">{line.canonical_part_number || line.raw_part_number}</td>
+                          <td>{line.revision}</td>
+                          <td>{line.material}</td>
+                          <td className="tabular">{line.quantity}</td>
+                          <td>{line.due_date}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {rfq.parse_notes ? <p className="mt-2 text-sm text-secondary">{rfq.parse_notes}</p> : null}
               </div>
-              <Badge>{rfq.status}</Badge>
-            </div>
-            <table className="mt-4 w-full text-left text-sm">
-              <thead className="text-xs uppercase text-muted">
-                <tr>
-                  <th className="py-1">Part</th>
-                  <th>Rev</th>
-                  <th>Material</th>
-                  <th>Qty</th>
-                  <th>Due</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rfq.lines.map((line) => (
-                  <tr key={line.id} className="border-t border-line">
-                    <td className="py-2 font-mono">{line.canonical_part_number || line.raw_part_number}</td>
-                    <td>{line.revision}</td>
-                    <td>{line.material}</td>
-                    <td>{line.quantity}</td>
-                    <td>{line.due_date}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        ))}
-      </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+      <p className="mt-4 text-sm text-secondary">
+        After ingest, the desk opens the draft quote. Review it under <Link className="text-accent hover:underline" to="/quotes">Quotes</Link>.
+      </p>
     </div>
   );
 }

@@ -1,7 +1,23 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
-import { Alert, Badge, Button, Card, money } from "../components/ui";
-import type { PurchaseOrder, Quote, SalesOrder } from "../types";
+import { Alert, Badge, Button, EmptyState, FileField, PageHeader, Panel, SectionHead, Select, money } from "../components/ui";
+import type { PoStatus, PurchaseOrder, Quote, SalesOrder } from "../types";
+import { poStatusLabel } from "../types";
+
+function poTone(status: PoStatus): "ok" | "danger" | "neutral" {
+  switch (status) {
+    case "matched":
+      return "ok";
+    case "exception":
+      return "danger";
+    case "received":
+      return "neutral";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
 
 export default function OrdersPage() {
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -14,7 +30,7 @@ export default function OrdersPage() {
 
   async function refresh() {
     const [nextQuotes, nextOrders, nextPos] = await Promise.all([api.quotes(), api.salesOrders(), api.purchaseOrders()]);
-    setQuotes(nextQuotes.filter((quote) => quote.status === "approved" || quote.status === "ordered"));
+    setQuotes(nextQuotes.filter((quote) => quote.status === "approved"));
     setOrders(nextOrders);
     setPos(nextPos);
   }
@@ -43,65 +59,94 @@ export default function OrdersPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl">PO to order</h1>
-      <p className="mt-2 text-sm text-secondary">
-        Match customer part, quantity, and price against an approved quote. Failures go to the exception queue.
-      </p>
-      <Card className="mt-6">
+      <PageHeader
+        title="PO to order"
+        description="Match customer part, quantity, and price against an approved quote. Failures go to the exception queue."
+      />
+      <Panel className="mt-6 p-5">
         <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
-          <label className="text-sm">
-            <span className="mb-1 block text-secondary">Purchase order JSON or PDF</span>
-            <input type="file" accept=".json,.pdf,.txt" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-secondary">Approved quote</span>
-            <select
-              className="w-full rounded-md border border-line bg-white px-3 py-2"
-              value={quoteId}
-              onChange={(event) => setQuoteId(event.target.value)}
-            >
+          <FileField label="Purchase order JSON or PDF" accept=".json,.pdf,.txt" file={file} onFile={setFile} />
+          <label className="block text-sm">
+            <span className="mb-1.5 block font-medium text-ink">Approved quote</span>
+            <Select value={quoteId} onChange={(event) => setQuoteId(event.target.value)}>
               <option value="">Auto-detect from PO / latest approved</option>
               {quotes.map((quote) => (
                 <option key={quote.id} value={quote.id}>
                   {quote.quote_number} · {quote.customer_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="md:col-span-2">
             {error ? <Alert>{error}</Alert> : null}
             <Button className="mt-3" disabled={busy} type="submit">
-              {busy ? "Matching…" : "Validate PO"}
+              {busy ? "Matching" : "Validate PO"}
             </Button>
           </div>
         </form>
-      </Card>
-      <h2 className="mt-8 font-serif text-xl">Sales orders · mock ERP</h2>
-      <div className="mt-3 space-y-3">
-        {orders.map((order) => (
-          <Card key={order.id}>
-            <div className="flex justify-between">
-              <p className="font-medium">{order.so_number}</p>
-              <Badge tone="ok">{order.status}</Badge>
-            </div>
-            <p className="text-sm text-secondary">
-              {order.customer_name} · {money(order.total)}
-            </p>
-          </Card>
-        ))}
-      </div>
-      <h2 className="mt-8 font-serif text-xl">Purchase orders</h2>
-      <div className="mt-3 space-y-3">
-        {pos.map((po) => (
-          <Card key={po.id}>
-            <div className="flex justify-between">
-              <p className="font-medium">{po.po_number}</p>
-              <Badge tone={po.status === "matched" ? "ok" : "danger"}>{po.status}</Badge>
-            </div>
-            <p className="mt-2 text-sm text-secondary">{po.match_summary}</p>
-          </Card>
-        ))}
-      </div>
+      </Panel>
+      <Panel className="mt-6 overflow-hidden">
+        <SectionHead title="Sales orders" hint="Mock ERP" />
+        {orders.length === 0 ? (
+          <EmptyState title="No sales orders" body="A matching PO against an approved quote writes a sales order here." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-5 py-2 font-medium">Sales order</th>
+                  <th className="px-5 py-2 font-medium">Customer</th>
+                  <th className="px-5 py-2 font-medium">Total</th>
+                  <th className="px-5 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr key={order.id} className="border-t border-line">
+                    <td className="px-5 py-3 font-medium">{order.so_number}</td>
+                    <td className="px-5 py-3 text-secondary">{order.customer_name}</td>
+                    <td className="px-5 py-3 font-mono tabular">{money(order.total)}</td>
+                    <td className="px-5 py-3">
+                      <Badge tone="ok">{order.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      <Panel className="mt-6 overflow-hidden">
+        <SectionHead title="Purchase orders" hint={`${pos.length} received`} />
+        {pos.length === 0 ? (
+          <EmptyState title="No purchase orders" body="Upload po_northstar_match.json after a quote is approved." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-5 py-2 font-medium">PO</th>
+                  <th className="px-5 py-2 font-medium">Quote</th>
+                  <th className="px-5 py-2 font-medium">Match</th>
+                  <th className="px-5 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pos.map((po) => (
+                  <tr key={po.id} className="border-t border-line align-top">
+                    <td className="px-5 py-3 font-medium">{po.po_number}</td>
+                    <td className="px-5 py-3 text-secondary">{po.quote_number || "Unassigned"}</td>
+                    <td className="px-5 py-3 text-secondary">{po.match_summary}</td>
+                    <td className="px-5 py-3">
+                      <Badge tone={poTone(po.status)}>{poStatusLabel(po.status)}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

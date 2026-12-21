@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Badge, Card, money } from "../components/ui";
+import { Badge, EmptyState, PageHeader, Panel, SectionHead, money } from "../components/ui";
 import type { Quote, QuoteStatus } from "../types";
+import { quoteStatusLabel } from "../types";
 
 function toneFor(status: QuoteStatus): "ok" | "warn" | "neutral" {
   switch (status) {
@@ -28,27 +29,51 @@ export default function QuotesPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl">Quotes</h1>
-      <p className="mt-2 text-sm text-secondary">Drafts stay editable until a sales manager approves them.</p>
+      <PageHeader title="Quotes" description="Drafts stay editable until a sales manager approves them." />
       {error ? <p className="mt-4 text-danger">{error}</p> : null}
-      <div className="mt-6 space-y-3">
-        {quotes.map((quote) => (
-          <Link key={quote.id} to={`/quotes/${quote.id}`}>
-            <Card className="mb-3 hover:border-accent">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium">{quote.quote_number}</p>
-                  <p className="text-sm text-secondary">{quote.customer_name}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-sm">{money(quote.total)}</span>
-                  <Badge tone={toneFor(quote.status)}>{quote.status}</Badge>
-                </div>
-              </div>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <Panel className="mt-6 overflow-hidden">
+        <SectionHead title="Quote register" hint={`${quotes.length} quotes`} />
+        {quotes.length === 0 ? (
+          <EmptyState
+            title="No quotes yet"
+            body="Ingest an RFQ to draft a priced quote."
+            action={
+              <Link className="text-sm font-medium text-accent hover:underline" to="/rfqs">
+                Open RFQ ingest
+              </Link>
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
+                <tr>
+                  <th className="px-5 py-2 font-medium">Quote</th>
+                  <th className="px-5 py-2 font-medium">Customer</th>
+                  <th className="px-5 py-2 font-medium">Total</th>
+                  <th className="px-5 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quotes.map((quote) => (
+                  <tr key={quote.id} className="border-t border-line">
+                    <td className="px-5 py-3">
+                      <Link className="font-medium text-ink hover:text-accent" to={`/quotes/${quote.id}`}>
+                        {quote.quote_number}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3 text-secondary">{quote.customer_name}</td>
+                    <td className="px-5 py-3 font-mono tabular">{money(quote.total)}</td>
+                    <td className="px-5 py-3">
+                      <Badge tone={toneFor(quote.status)}>{quoteStatusLabel(quote.status)}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

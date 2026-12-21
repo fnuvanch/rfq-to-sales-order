@@ -1,9 +1,24 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { Alert, Badge, Button, Card, money, pct } from "../components/ui";
-import type { Quote } from "../types";
+import { Alert, Badge, Button, PageHeader, Panel, SectionHead, money, pct } from "../components/ui";
+import type { Quote, QuoteStatus } from "../types";
+import { quoteStatusLabel } from "../types";
+
+function toneFor(status: QuoteStatus): "ok" | "warn" {
+  switch (status) {
+    case "approved":
+    case "ordered":
+      return "ok";
+    case "draft":
+      return "warn";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
 
 export default function QuoteDetailPage() {
   const { id } = useParams();
@@ -15,6 +30,7 @@ export default function QuoteDetailPage() {
   async function load() {
     if (!id) return;
     setQuote(await api.quote(Number(id)));
+    setError(null);
   }
 
   useEffect(() => {
@@ -47,93 +63,113 @@ export default function QuoteDetailPage() {
     }
   }
 
-  if (!quote) return <p className="text-secondary">Loading quote…</p>;
+  if (error && !quote) return <p className="text-danger">{error}</p>;
+  if (!quote) return <p className="text-secondary">Loading quote</p>;
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl">{quote.quote_number}</h1>
-          <p className="mt-1 text-sm text-secondary">
-            {quote.customer_name} · {money(quote.total)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Badge tone={quote.status === "draft" ? "warn" : "ok"}>{quote.status}</Badge>
-          <Button variant="secondary" onClick={() => api.downloadQuotePdf(quote.id, quote.quote_number)}>
-            Export PDF
-          </Button>
-          {quote.status === "draft" && user?.role === "sales_manager" ? (
-            <Button disabled={busy} onClick={() => void approve()}>
-              Approve quote
-            </Button>
-          ) : null}
-        </div>
+      <p className="text-sm text-secondary">
+        <Link className="hover:text-ink" to="/quotes">
+          Quotes
+        </Link>
+        <span className="mx-2">/</span>
+        {quote.quote_number}
+      </p>
+      <div className="mt-3">
+        <PageHeader
+          title={quote.quote_number}
+          description={`${quote.customer_name} · ${money(quote.total)}`}
+          actions={
+            <>
+              <Badge tone={toneFor(quote.status)}>{quoteStatusLabel(quote.status)}</Badge>
+              <Button variant="secondary" onClick={() => api.downloadQuotePdf(quote.id, quote.quote_number)}>
+                Export PDF
+              </Button>
+              {quote.status === "draft" && user?.role === "sales_manager" ? (
+                <Button disabled={busy} onClick={() => void approve()}>
+                  Approve quote
+                </Button>
+              ) : null}
+            </>
+          }
+        />
       </div>
-      {error ? <div className="mt-4"><Alert>{error}</Alert></div> : null}
-      <p className="mt-4 text-sm text-secondary">{quote.notes}</p>
+      {error ? (
+        <div className="mt-4">
+          <Alert>{error}</Alert>
+        </div>
+      ) : null}
+      {quote.notes && quote.status === "draft" ? <p className="mt-4 text-sm text-secondary">{quote.notes}</p> : null}
+      {quote.status === "draft" && user?.role !== "sales_manager" ? (
+        <p className="mt-3 text-sm text-secondary">A sales manager must approve this draft before PO match.</p>
+      ) : null}
       <div className="mt-6 space-y-4">
         {quote.lines.map((line) => (
-          <Card key={line.id}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-sm">{line.part_number} Rev {line.revision}</p>
-                <p className="text-sm text-secondary">{line.description}</p>
+          <Panel key={line.id} className="overflow-hidden">
+            <SectionHead title={`${line.part_number} Rev ${line.revision}`} hint={`${line.quantity} pcs`} />
+            <div className="px-5 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm text-secondary">{line.description}</p>
+                  <p className="mt-1 text-sm text-muted">{line.material}</p>
+                </div>
+                <p className="font-mono text-2xl tabular">{money(line.extended_price)}</p>
               </div>
-              <p className="font-serif text-2xl">{money(line.extended_price)}</p>
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="micro">Material</dt>
+                  <dd className="mt-1 font-mono tabular">{money(line.material_cost)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Conversion</dt>
+                  <dd className="mt-1 font-mono tabular">{money(line.conversion_cost)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Historical unit</dt>
+                  <dd className="mt-1 font-mono tabular">{money(line.historical_unit_cost)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Unit price</dt>
+                  <dd className="mt-1 font-mono tabular">{money(line.unit_price)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Scrap rate</dt>
+                  <dd className="mt-1 font-mono tabular">{pct(line.scrap_rate)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">NCR count</dt>
+                  <dd className="mt-1 font-mono tabular">{line.ncr_count}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Risk buffer</dt>
+                  <dd className="mt-1 font-mono tabular">{pct(line.risk_buffer_pct)}</dd>
+                </div>
+                <div>
+                  <dt className="micro">Qty</dt>
+                  <dd className="mt-1 font-mono tabular">{line.quantity}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm text-secondary">{line.risk_reason}</p>
+              {line.sibling_context ? <p className="mt-1 text-sm text-muted">{line.sibling_context}</p> : null}
+              {quote.status === "draft" ? (
+                <label className="mt-4 flex items-center gap-2 text-sm">
+                  Margin %
+                  <input
+                    key={`${line.id}-${line.margin_pct}`}
+                    className="h-10 w-24 rounded-control border border-line px-2 font-mono tabular"
+                    type="number"
+                    min={12}
+                    max={80}
+                    defaultValue={Math.round(line.margin_pct * 1000) / 10}
+                    disabled={busy}
+                    onBlur={(event) => void changeMargin(line.id, event.target.value)}
+                  />
+                </label>
+              ) : (
+                <p className="mt-3 text-sm">Margin {pct(line.margin_pct)}</p>
+              )}
             </div>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-muted">Material</dt>
-                <dd>{money(line.material_cost)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Conversion</dt>
-                <dd>{money(line.conversion_cost)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Historical unit</dt>
-                <dd>{money(line.historical_unit_cost)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Unit price</dt>
-                <dd>{money(line.unit_price)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Scrap rate</dt>
-                <dd>{pct(line.scrap_rate)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">NCR count</dt>
-                <dd>{line.ncr_count}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Risk buffer</dt>
-                <dd>{pct(line.risk_buffer_pct)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Qty</dt>
-                <dd>{line.quantity}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-sm text-secondary">{line.risk_reason}</p>
-            {quote.status === "draft" ? (
-              <label className="mt-4 block text-sm">
-                Margin %
-                <input
-                  className="ml-2 w-24 rounded-md border border-line px-2 py-1"
-                  type="number"
-                  min={12}
-                  max={80}
-                  defaultValue={Math.round(line.margin_pct * 1000) / 10}
-                  disabled={busy}
-                  onBlur={(event) => void changeMargin(line.id, event.target.value)}
-                />
-              </label>
-            ) : (
-              <p className="mt-3 text-sm">Margin {pct(line.margin_pct)}</p>
-            )}
-          </Card>
+          </Panel>
         ))}
       </div>
     </div>

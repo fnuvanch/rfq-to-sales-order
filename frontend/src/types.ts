@@ -38,7 +38,7 @@ export interface Rfq {
   customer_name: string;
   subject: string;
   due_date: string;
-  status: string;
+  status: RfqStatus;
   email_filename: string;
   bom_filename: string;
   parse_notes: string;
@@ -140,7 +140,7 @@ export interface ExceptionItem {
   quote_id: number | null;
   reason_code: string;
   detail: string;
-  status: string;
+  status: ExceptionStatus;
   created_at: string;
   po_number: string;
 }
@@ -197,6 +197,32 @@ export function quoteStatusLabel(status: QuoteStatus): string {
       return "Approved";
     case "ordered":
       return "Ordered";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+export function rfqStatusLabel(status: RfqStatus): string {
+  switch (status) {
+    case "parsed":
+      return "Parsed";
+    case "quoted":
+      return "Quoted";
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+export function exceptionStatusLabel(status: ExceptionStatus): string {
+  switch (status) {
+    case "open":
+      return "Open";
+    case "closed":
+      return "Closed";
     default: {
       const exhaustive: never = status;
       return exhaustive;
