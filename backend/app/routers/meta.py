@@ -41,7 +41,7 @@ def dashboard(
     return DashboardOut(
         rfq_count=db.query(Rfq).count(),
         draft_quotes=db.query(Quote).filter(Quote.status == "draft").count(),
-        approved_quotes=db.query(Quote).filter(Quote.status.in_(["approved", "ordered"])).count(),
+        approved_quotes=db.query(Quote).filter(Quote.status == "approved").count(),
         open_exceptions=db.query(ExceptionItem).filter(ExceptionItem.status == "open").count(),
         sales_orders=db.query(SalesOrder).count(),
         high_risk_parts=high_risk,

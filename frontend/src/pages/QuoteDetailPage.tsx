@@ -26,6 +26,7 @@ export default function QuoteDetailPage() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   async function load() {
     if (!id) return;
@@ -36,6 +37,12 @@ export default function QuoteDetailPage() {
   useEffect(() => {
     load().catch((err: Error) => setError(err.message));
   }, [id]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   async function changeMargin(lineId: number, value: string) {
     if (!quote) return;
@@ -63,6 +70,24 @@ export default function QuoteDetailPage() {
     }
   }
 
+  async function previewPdf() {
+    if (!quote) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const blob = await api.fetchQuotePdf(quote.id);
+      setPreviewUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PDF preview failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function closePreview() {
+    setPreviewUrl(null);
+  }
+
   if (error && !quote) return <p className="text-danger">{error}</p>;
   if (!quote) return <p className="text-secondary">Loading quote</p>;
 
@@ -82,7 +107,15 @@ export default function QuoteDetailPage() {
           actions={
             <>
               <Badge tone={toneFor(quote.status)}>{quoteStatusLabel(quote.status)}</Badge>
-              <Button variant="secondary" onClick={() => api.downloadQuotePdf(quote.id, quote.quote_number)}>
+              <Button variant="secondary" disabled={busy} onClick={() => void previewPdf()}>
+                Preview PDF
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void api.downloadQuotePdf(quote.id, quote.quote_number).catch((err: Error) => setError(err.message));
+                }}
+              >
                 Export PDF
               </Button>
               {quote.status === "draft" && user?.role === "sales_manager" ? (
@@ -98,6 +131,17 @@ export default function QuoteDetailPage() {
         <div className="mt-4">
           <Alert>{error}</Alert>
         </div>
+      ) : null}
+      {previewUrl ? (
+        <Panel className="mt-6 overflow-hidden">
+          <SectionHead title="Quote PDF" hint={quote.quote_number} />
+          <div className="flex justify-end border-b border-line px-5 py-3">
+            <Button variant="secondary" onClick={closePreview}>
+              Close preview
+            </Button>
+          </div>
+          <iframe title={`${quote.quote_number} PDF preview`} src={previewUrl} className="h-[720px] w-full bg-raised" />
+        </Panel>
       ) : null}
       {quote.notes && quote.status === "draft" ? <p className="mt-4 text-sm text-secondary">{quote.notes}</p> : null}
       {quote.status === "draft" && user?.role !== "sales_manager" ? (

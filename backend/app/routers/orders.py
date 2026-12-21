@@ -134,6 +134,28 @@ def list_exceptions(
     return [exception_out(row) for row in rows]
 
 
+@router.post("/api/exceptions/{exception_id}/close", response_model=ExceptionOut)
+def close_exception(
+    exception_id: int,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_sales_user),
+) -> ExceptionOut:
+    item = (
+        db.query(ExceptionItem)
+        .options(joinedload(ExceptionItem.purchase_order))
+        .filter(ExceptionItem.id == exception_id)
+        .first()
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="Exception not found.")
+    if item.status == "closed":
+        raise HTTPException(status_code=400, detail="Exception is already closed.")
+    item.status = "closed"
+    db.commit()
+    db.refresh(item)
+    return exception_out(item)
+
+
 def _resolve_quote(db: Session, quote_id: int | None, quote_number: str) -> Quote | None:
     query = db.query(Quote).options(joinedload(Quote.lines), joinedload(Quote.customer))
     if quote_id is not None:

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Badge, PageHeader, Panel, SectionHead } from "../components/ui";
+import { Badge, PageHeader, Panel, SectionHead, TableScroll } from "../components/ui";
 import type { Dashboard } from "../types";
 
 export default function DashboardPage() {
@@ -18,7 +18,7 @@ export default function DashboardPage() {
   const rows = [
     { label: "RFQs", value: data.rfq_count, to: "/rfqs", note: "Ingested customer requests" },
     { label: "Draft quotes", value: data.draft_quotes, to: "/quotes", note: "Waiting on margin or approval" },
-    { label: "Approved quotes", value: data.approved_quotes, to: "/quotes", note: "Ready for PO match or already ordered" },
+    { label: "Approved quotes", value: data.approved_quotes, to: "/quotes", note: "Ready for PO match" },
     { label: "Open exceptions", value: data.open_exceptions, to: "/exceptions", note: "PO lines that failed the 3-way match" },
     { label: "Sales orders", value: data.sales_orders, to: "/orders", note: "Written to the mock ERP table" },
   ];
@@ -31,8 +31,8 @@ export default function DashboardPage() {
       />
       <Panel className="mt-6 overflow-hidden">
         <SectionHead title="Desk counts" hint="Open a row to work that queue" />
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-5 py-2 font-medium">Queue</th>
@@ -54,7 +54,7 @@ export default function DashboardPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Panel>

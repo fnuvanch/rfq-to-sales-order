@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { Badge, EmptyState, PageHeader, Panel, SectionHead } from "../components/ui";
+import { Badge, EmptyState, PageHeader, Panel, SectionHead, TableScroll } from "../components/ui";
 import type { NcrRecord, Part } from "../types";
 
 export default function CatalogPage() {
@@ -29,8 +29,8 @@ export default function CatalogPage() {
         {parts.length === 0 ? (
           <EmptyState title="Catalog empty" body="Seed data loads canonical parts when the backend starts." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-2 font-medium">Part</th>
@@ -64,7 +64,7 @@ export default function CatalogPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <Panel className="mt-6 overflow-hidden">
@@ -72,8 +72,8 @@ export default function CatalogPage() {
         {ncrs.length === 0 ? (
           <EmptyState title="No NCR records" body="Seeded scrap history appears here after backend start." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-2 font-medium">NCR</th>
@@ -102,7 +102,7 @@ export default function CatalogPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Badge, EmptyState, PageHeader, Panel, SectionHead, money } from "../components/ui";
+import { Badge, EmptyState, PageHeader, Panel, SectionHead, TableScroll, money } from "../components/ui";
 import type { Quote, QuoteStatus } from "../types";
 import { quoteStatusLabel } from "../types";
 
@@ -44,8 +44,8 @@ export default function QuotesPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-2 font-medium">Quote</th>
@@ -71,7 +71,7 @@ export default function QuotesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
     </div>

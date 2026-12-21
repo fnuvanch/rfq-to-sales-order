@@ -166,6 +166,10 @@ export function SectionHead({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
+export function TableScroll({ children }: { children: ReactNode }) {
+  return <div className="overflow-x-auto">{children}</div>;
+}
+
 export function money(value: number): string {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }

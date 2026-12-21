@@ -189,6 +189,81 @@ def test_po_mismatch_routes_to_exception_queue(client: TestClient) -> None:
     assert orders == []
 
 
+def test_close_exception_drops_open_dashboard_count(client: TestClient) -> None:
+    sales = login(client, "sales", "sales-demo")
+    manager = login(client, "manager", "manager-demo")
+    rfq = _ingest_northstar(client, sales)
+    quote = client.post(f"/api/quotes/from-rfq/{rfq['id']}", headers=sales).json()
+    client.post(f"/api/quotes/{quote['id']}/approve", headers=manager)
+    approved = client.get(f"/api/quotes/{quote['id']}", headers=sales).json()
+    po_payload = {
+        "po_number": "PO-NS-TEST-CLOSE",
+        "customer": "Northstar Aero",
+        "quote_number": approved["quote_number"],
+        "lines": [
+            {
+                "part_number": line["part_number"],
+                "quantity": line["quantity"],
+                "unit_price": line["unit_price"] + (50.0 if line["part_number"] == "718-A" else 0.0),
+            }
+            for line in approved["lines"]
+        ],
+    }
+    client.post(
+        "/api/purchase-orders/ingest",
+        headers=sales,
+        files={"po_file": ("po_mismatch.json", json.dumps(po_payload).encode("utf-8"), "application/json")},
+        data={"quote_id": str(approved["id"])},
+    )
+    exceptions = client.get("/api/exceptions", headers=sales).json()
+    exception_id = exceptions[0]["id"]
+    dashboard = client.get("/api/dashboard", headers=sales).json()
+    assert dashboard["open_exceptions"] == 1
+    assert dashboard["approved_quotes"] == 1
+
+    closed = client.post(f"/api/exceptions/{exception_id}/close", headers=sales)
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "closed"
+    again = client.post(f"/api/exceptions/{exception_id}/close", headers=sales)
+    assert again.status_code == 400
+    dashboard = client.get("/api/dashboard", headers=sales).json()
+    assert dashboard["open_exceptions"] == 0
+
+
+def test_dashboard_approved_excludes_ordered(client: TestClient) -> None:
+    sales = login(client, "sales", "sales-demo")
+    manager = login(client, "manager", "manager-demo")
+    rfq = _ingest_northstar(client, sales)
+    quote = client.post(f"/api/quotes/from-rfq/{rfq['id']}", headers=sales).json()
+    client.post(f"/api/quotes/{quote['id']}/approve", headers=manager)
+    approved = client.get(f"/api/quotes/{quote['id']}", headers=sales).json()
+    before = client.get("/api/dashboard", headers=sales).json()
+    assert before["approved_quotes"] == 1
+    po_payload = {
+        "po_number": "PO-NS-TEST-ORDERED",
+        "customer": "Northstar Aero",
+        "quote_number": approved["quote_number"],
+        "lines": [
+            {
+                "part_number": line["part_number"],
+                "quantity": line["quantity"],
+                "unit_price": line["unit_price"],
+            }
+            for line in approved["lines"]
+        ],
+    }
+    matched = client.post(
+        "/api/purchase-orders/ingest",
+        headers=sales,
+        files={"po_file": ("po.json", json.dumps(po_payload).encode("utf-8"), "application/json")},
+        data={"quote_id": str(approved["id"])},
+    )
+    assert matched.status_code == 200, matched.text
+    after = client.get("/api/dashboard", headers=sales).json()
+    assert after["approved_quotes"] == 0
+    assert after["sales_orders"] == 1
+
+
 def test_matching_po_pdf_sample_parses(client: TestClient, tmp_path: Path) -> None:
     prices = {"402-B": {"quantity": 24, "unit_price": 1000.00}, "718-A": {"quantity": 10, "unit_price": 2000.00}}
     pdf_path = tmp_path / "po.pdf"

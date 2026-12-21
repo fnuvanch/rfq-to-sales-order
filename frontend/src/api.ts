@@ -69,13 +69,16 @@ export const api = {
       body: JSON.stringify({ line_id: lineId, margin_pct: marginPct }),
     }),
   approveQuote: (quoteId: number) => request<Quote>(`/api/quotes/${quoteId}/approve`, { method: "POST" }),
-  downloadQuotePdf: async (quoteId: number, quoteNumber: string) => {
+  fetchQuotePdf: async (quoteId: number) => {
     const headers = new Headers();
     const token = getToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const response = await fetch(`/api/quotes/${quoteId}/pdf`, { headers });
     if (!response.ok) throw new Error("PDF export failed");
-    const blob = await response.blob();
+    return response.blob();
+  },
+  downloadQuotePdf: async (quoteId: number, quoteNumber: string) => {
+    const blob = await api.fetchQuotePdf(quoteId);
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -92,6 +95,7 @@ export const api = {
   },
   salesOrders: () => request<SalesOrder[]>("/api/sales-orders"),
   exceptions: () => request<ExceptionItem[]>("/api/exceptions"),
+  closeException: (id: number) => request<ExceptionItem>(`/api/exceptions/${id}/close`, { method: "POST" }),
   parts: () => request<Part[]>("/api/catalog/parts"),
   ncrs: () => request<NcrRecord[]>("/api/catalog/ncrs"),
 };

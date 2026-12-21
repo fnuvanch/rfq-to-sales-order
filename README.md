@@ -104,9 +104,9 @@ These passwords are for the local portfolio demo only. They are not production s
 1. Start backend on **8010** and frontend on **5174**. Sign in as `sales` / `sales-demo`.
 2. Open **RFQ ingest**. Upload `samples/rfq_northstar_aero.txt` and `samples/bom_northstar.csv`. The desk drafts a quote.
 3. Confirm `718-A` shows a scrap/NCR risk buffer from the Inconel bore history, and `402-B` shows the titanium process buffer.
-4. Optionally adjust a line margin. Leave default margins if you want the bundled matching PO files to three-way match. Sign in as `manager` / `manager-demo` and **Approve quote**. Export the branded PDF.
+4. Optionally adjust a line margin. Leave default margins if you want the bundled matching PO files to three-way match. Sign in as `manager` / `manager-demo` and **Approve quote**. Preview or export the branded PDF.
 5. Open **PO to order**. Upload `samples/po_northstar_match.json` or `samples/po_northstar_match.pdf` against `Q-2026-0001`. A sales order is written to the mock ERP table.
-6. Draft and approve a second Northstar quote, then upload `samples/po_northstar_mismatch.json`. The price delta routes to **Exceptions**.
+6. Draft and approve a second Northstar quote, then upload `samples/po_northstar_mismatch.json`. The price delta routes to **Exceptions**. Close the row after review.
 
 Other samples:
 

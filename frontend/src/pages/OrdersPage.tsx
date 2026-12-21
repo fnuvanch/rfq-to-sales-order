@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
-import { Alert, Badge, Button, EmptyState, FileField, PageHeader, Panel, SectionHead, Select, money } from "../components/ui";
+import { Alert, Badge, Button, EmptyState, FileField, PageHeader, Panel, SectionHead, Select, TableScroll, money } from "../components/ui";
 import type { PoStatus, PurchaseOrder, Quote, SalesOrder } from "../types";
 import { poStatusLabel } from "../types";
 
@@ -90,8 +90,8 @@ export default function OrdersPage() {
         {orders.length === 0 ? (
           <EmptyState title="No sales orders" body="A matching PO against an approved quote writes a sales order here." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-2 font-medium">Sales order</th>
@@ -113,7 +113,7 @@ export default function OrdersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <Panel className="mt-6 overflow-hidden">
@@ -121,8 +121,8 @@ export default function OrdersPage() {
         {pos.length === 0 ? (
           <EmptyState title="No purchase orders" body="Upload po_northstar_match.json after a quote is approved." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-5 py-2 font-medium">PO</th>
@@ -144,7 +144,7 @@ export default function OrdersPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
     </div>
