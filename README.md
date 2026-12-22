@@ -46,6 +46,20 @@ Optional live HTTP adapters are env-gated and **fail open** to local seed:
 
 The demo works with no siblings running.
 
+## Visual Showcase
+
+### Sales Command Desk (`/`)
+Clean 3-zone light-mode SaaS workspace with dynamic customer white-label theming (`Current Tools`, `Granite Flow Controls`, `Apex Precision`), inline SVG Quote-to-Order pipeline schematic, Cost & Scrap Buffer chart, and live System of Record drawer.
+
+![Sales Command Desk 3-Zone Workspace](docs/screenshots/dashboard-3zone.png)
+
+### Scrap-Aware Quote Detail & Staged Approval (`/quotes/[id]`)
+Line-level material, conversion, and NCR/scrap risk buffer breakdown with inline provenance badges, confidence-flagged extraction (`Accept` / `Edit`), AI scrap advisory, and staged approval write-back.
+
+![Quote Detail with Scrap Buffer and Margin Advisory](docs/screenshots/quote-detail.png)
+
+See **[`DESIGN.md`](./DESIGN.md)** and **[`ANTIGRAVITY_DESIGN.md`](./ANTIGRAVITY_DESIGN.md)** for the full FDE Suite visual contract and CSS motion playbook.
+
 ## Product
 
 | Surface | What a reviewer sees |
